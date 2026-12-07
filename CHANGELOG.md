@@ -1,5 +1,11 @@
 # @project-gitgone/server
 
+## 26.11.1
+
+### Patch Changes
+
+- [`3dd06c3`](https://github.com/project-gitgone/server/commit/3dd06c381b03e8d163ee2d96d895da04a73ab6ce) Thanks [@Asuniia](https://github.com/Asuniia)! - Reading the key of a project that nobody holds yet answers `KEY_NOT_INITIALIZED`, so the CLI can create it. Setting up the key of a project is refused once a member holds it, so a second, different key can no longer be created.
+
 ## 26.11.0
 
 ### Minor Changes
