@@ -2,7 +2,7 @@ import { audit } from '#services/audit'
 import type { HttpContext } from '@adonisjs/core/http'
 import Project from '#models/project'
 import User, { V2_KEY_ENCRYPTION_ALGO } from '#models/user'
-import { projectKeyring, saveUserKey } from '#services/keyring'
+import { hasKeyHolders, projectKeyring, saveUserKey } from '#services/keyring'
 import { permit } from '#abilities/main'
 import { ANY_ENVIRONMENT } from '#services/rbac/resolve'
 import { setupProjectKeyValidator, uploadPublicKeyValidator } from '#validators/key'
@@ -65,8 +65,15 @@ export default class ProjectKeysController {
     }
 
     const payload = await request.validateUsing(setupProjectKeyValidator)
+    const keyring = projectKeyring(project)
+    if (await hasKeyHolders(keyring)) {
+      return response.conflict({
+        message:
+          'This project already has a key. Ask a member who holds it to run "gitgone key share".',
+      })
+    }
 
-    await saveUserKey(projectKeyring(project), user.id, payload.encryptedKey)
+    await saveUserKey(keyring, user.id, payload.encryptedKey)
 
     await audit({ auth, request }, 'keys.setup', { projectId: project.id })
     return response.ok({ message: 'Project Key set for you' })

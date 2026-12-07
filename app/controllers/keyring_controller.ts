@@ -13,6 +13,7 @@ import {
   deleteCount,
   environmentKeyring,
   findUserKey,
+  hasKeyHolders,
   keyHolders,
   keyringRecipients,
   keyringSnapshots,
@@ -86,6 +87,12 @@ export default class KeyringController {
     }
 
     const key = await findUserKey(effective, auth.getUserOrFail().id)
+    if (!key && effective.kind === 'project' && !(await hasKeyHolders(effective))) {
+      return response.notFound({
+        code: 'KEY_NOT_INITIALIZED',
+        message: 'This project has no key yet.',
+      })
+    }
     if (!key) {
       return response.notFound({
         message:

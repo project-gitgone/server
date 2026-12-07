@@ -128,6 +128,10 @@ export const keyHolders = (keyring: Keyring) =>
         .where('environment_id', keyring.environment.record?.id ?? '')
         .select('user_id')
 
+export async function hasKeyHolders(keyring: Keyring) {
+  return (await keyHolders(keyring).first()) !== null
+}
+
 export class KeyAlreadySharedError extends Exception {
   static status = 409
 }

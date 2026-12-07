@@ -112,6 +112,12 @@ test.group('Project Keys', () => {
       name: 'No Key Project',
       teamId: team.id,
     })
+    const holder = await User.create({
+      email: 'holder@example.com',
+      password: 'password123',
+      fullName: 'Key Holder',
+    })
+    await ProjectKey.create({ projectId: project.id, userId: holder.id, encryptedKey: 'holder_key' })
 
     const response = await client.get(`/api/keys/${project.id}`).loginAs(user)
 
