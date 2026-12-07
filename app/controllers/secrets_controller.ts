@@ -172,6 +172,7 @@ export default class SecretsController {
 
     if (project.disallowPull && qs.mode !== 'memory') {
       return response.forbidden({
+        code: 'MEMORY_ONLY',
         message: 'This project is configured for memory-only injection. Pull is disabled.',
       })
     }
@@ -233,6 +234,12 @@ export default class SecretsController {
       })
     ) {
       return response.forbidden('You cannot read this environment')
+    }
+    if (snapshot.project.disallowPull && request.qs().mode !== 'memory') {
+      return response.forbidden({
+        code: 'MEMORY_ONLY',
+        message: 'This project is configured for memory-only injection. Pull is disabled.',
+      })
     }
 
     await audit({ auth, request }, 'secrets.pull', {
