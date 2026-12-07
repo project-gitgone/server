@@ -1,5 +1,11 @@
 # @project-gitgone/server
 
+## 26.11.2
+
+### Patch Changes
+
+- [`8d18b81`](https://github.com/project-gitgone/server/commit/8d18b81d2d3d588c9fdcadacead90d1489a2bf3a) Thanks [@Asuniia](https://github.com/Asuniia)! - A project configured for memory-only injection no longer lets a past version be downloaded to disk: `GET /api/secrets/version/:id` now needs `mode=memory`, like the latest version. Both answer with the `MEMORY_ONLY` code.
+
 ## 26.11.1
 
 ### Patch Changes
