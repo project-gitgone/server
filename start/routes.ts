@@ -59,6 +59,9 @@ function manageableRoutes() {
   router.get('/projects/:id', [WorkspaceController, 'showProject'])
   router.get('/projects/:id/permissions', [WorkspaceController, 'projectPermissions'])
   router.patch('/projects/:id', [WorkspaceController, 'updateProject'])
+  router.post('/projects/:id/archive', [WorkspaceController, 'archiveProject'])
+  router.post('/projects/:id/unarchive', [WorkspaceController, 'unarchiveProject'])
+  router.delete('/projects/:id', [WorkspaceController, 'deleteProject'])
   router.get('/projects/:id/members', [MembersController, 'listProjectMembers'])
   router.put('/projects/:id/members', [MembersController, 'setProjectRole'])
   router.delete('/projects/:id/members/:userId', [MembersController, 'removeProjectRole'])
@@ -66,6 +69,15 @@ function manageableRoutes() {
   router.get('/projects/:id/timeline', [TimelineController, 'show'])
   router.post('/projects/:id/environments', [EnvironmentsController, 'store'])
   router.patch('/projects/:id/environments/:environmentId', [EnvironmentsController, 'update'])
+  router.post('/projects/:id/environments/:environmentId/archive', [
+    EnvironmentsController,
+    'archive',
+  ])
+  router.post('/projects/:id/environments/:environmentId/unarchive', [
+    EnvironmentsController,
+    'unarchive',
+  ])
+  router.delete('/projects/:id/environments/:environmentId', [EnvironmentsController, 'destroy'])
   router.get('/keys/:projectId/pending', [KeyringController, 'pending'])
   router.get('/projects/:projectId/environments/:environment/key/pending', [
     KeyringController,

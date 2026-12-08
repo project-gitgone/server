@@ -14,7 +14,11 @@ export async function ensureEnvironment(projectId: string, name: string) {
 
 export async function environmentRef(projectId: string, name: string): Promise<EnvironmentRef> {
   const environment = await findEnvironment(projectId, name)
-  return { name, protected: environment ? environment.protected : defaultProtection(name) }
+  return {
+    name,
+    protected: environment ? environment.protected : defaultProtection(name),
+    ...(environment?.archivedAt ? { archived: true } : {}),
+  }
 }
 
 export const snapshotsOf = (projectId: string, environment: string) =>

@@ -35,6 +35,7 @@ export async function environmentKeyring(project: Project, name: string): Promis
     environment: {
       name,
       protected: record ? record.protected : defaultProtection(name),
+      archived: !!record?.archivedAt,
       record,
     },
   }

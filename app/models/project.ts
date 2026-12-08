@@ -22,6 +22,9 @@ export default class Project extends BaseModel {
   @column()
   declare keyVersion: number
 
+  @column.dateTime()
+  declare archivedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

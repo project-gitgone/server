@@ -5,7 +5,7 @@ export type ScopeType = 'instance' | 'team' | 'project'
 export type AssignmentGrants = { scopeType: ScopeType; scopeId: string | null; grants: Grant[] }
 export type PermissionTarget = {
   teamId?: string
-  project?: { id: string; teamId: string }
+  project?: { id: string; teamId: string; archivedAt?: unknown }
   environment?: EnvironmentRef | typeof ANY_ENVIRONMENT
 }
 

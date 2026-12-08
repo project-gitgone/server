@@ -26,3 +26,9 @@ export const updateProjectValidator = vine.compile(
     disallowPull: vine.boolean().optional(),
   })
 )
+
+export const confirmDeletionValidator = vine.compile(
+  vine.object({
+    name: vine.string(),
+  })
+)

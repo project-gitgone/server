@@ -1,6 +1,6 @@
 import type { EnvironmentScope } from '#services/rbac/permissions'
 
-export type EnvironmentRef = { name: string; protected: boolean }
+export type EnvironmentRef = { name: string; protected: boolean; archived?: boolean }
 
 const PROTECTED_BY_DEFAULT = new Set(['production', 'prod'])
 

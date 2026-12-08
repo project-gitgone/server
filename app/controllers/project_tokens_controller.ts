@@ -3,7 +3,8 @@ import Project from '#models/project'
 import ProjectToken from '#models/project_token'
 import { permit } from '#abilities/main'
 import { audit } from '#services/audit'
-import { environmentRef, snapshotsOf } from '#services/environments'
+import { environmentRef, findEnvironment, snapshotsOf } from '#services/environments'
+import ArchivedException from '#exceptions/archived_exception'
 import { createProjectTokenValidator } from '#validators/project_token'
 import hash from '@adonisjs/core/services/hash'
 import { DateTime } from 'luxon'
@@ -135,6 +136,11 @@ export default class ProjectTokensController {
 
     const isValid = await hash.verify(token.token, verifier)
     if (!isValid) return denied('Invalid secret')
+
+    const project = await Project.findOrFail(token.projectId)
+    if (project.archivedAt) throw ArchivedException.project()
+    const environment = await findEnvironment(token.projectId, token.environment)
+    if (environment?.archivedAt) throw ArchivedException.environment(token.environment)
 
     const snapshot = await snapshotsOf(token.projectId, token.environment)
       .orderBy('version', 'desc')

@@ -5,6 +5,7 @@ import db from '@adonisjs/lucid/services/db'
 import Team from '#models/team'
 import Project from '#models/project'
 import Environment from '#models/environment'
+import { DateTime } from 'luxon'
 import { PERMISSIONS, permissionLevel, type PermissionLevel } from '#services/rbac/permissions'
 import User from '#models/user'
 import RoleAssignment from '#models/role_assignment'
@@ -14,6 +15,7 @@ import { defaultRoleId } from '#services/rbac/default_roles'
 import { findAssignment, removeRole, roleIdFromInput, setRole } from '#services/rbac/assignments'
 import {
   addMemberValidator,
+  confirmDeletionValidator,
   createProjectValidator,
   createTeamValidator,
   updateProjectValidator,
@@ -137,6 +139,65 @@ export default class WorkspaceController {
     return response.ok(project)
   }
 
+  async archiveProject({ params, request, auth, bouncer, response }: HttpContext) {
+    const project = await Project.findOrFail(params.id)
+    if (await bouncer.denies(permit, 'project.manage', { project })) {
+      return response.forbidden({ message: 'Access denied' })
+    }
+    if (!project.archivedAt) {
+      project.archivedAt = DateTime.now()
+      await project.save()
+      await audit({ auth, request }, 'projects.archive', { projectId: project.id })
+    }
+    return response.ok(project)
+  }
+
+  async unarchiveProject({ params, request, auth, bouncer, response }: HttpContext) {
+    const project = await Project.findOrFail(params.id)
+    if (await bouncer.denies(permit, 'project.manage', { project })) {
+      return response.forbidden({ message: 'Access denied' })
+    }
+    if (project.archivedAt) {
+      project.archivedAt = null
+      await project.save()
+      await audit({ auth, request }, 'projects.unarchive', { projectId: project.id })
+    }
+    return response.ok(project)
+  }
+
+  async deleteProject({ params, request, auth, bouncer, response }: HttpContext) {
+    const project = await Project.findOrFail(params.id)
+    if (await bouncer.denies(permit, 'project.manage', { project })) {
+      return response.forbidden({ message: 'Access denied' })
+    }
+    if (!project.archivedAt) {
+      return response.conflict({
+        code: 'NOT_ARCHIVED',
+        message: 'Archive the project before deleting it.',
+      })
+    }
+    const { name } = await request.validateUsing(confirmDeletionValidator)
+    if (name !== project.name) {
+      return response.unprocessableEntity({
+        code: 'NAME_MISMATCH',
+        message: 'The name does not match the project.',
+      })
+    }
+    await db.transaction(async (trx) => {
+      await trx
+        .from('role_assignments')
+        .where('scope_type', 'project')
+        .where('scope_id', project.id)
+        .delete()
+      await trx.from('projects').where('id', project.id).delete()
+    })
+    await audit({ auth, request }, 'projects.delete', {
+      projectId: project.id,
+      details: { name: project.name },
+    })
+    return response.noContent()
+  }
+
   async showProject({ params, bouncer, response }: HttpContext) {
     const project = await Project.findOrFail(params.id)
     if (await bouncer.denies(see, { project })) {
@@ -199,9 +260,10 @@ export default class WorkspaceController {
     })
   }
 
-  async listProjects({ auth, response }: HttpContext) {
+  async listProjects({ auth, request, response }: HttpContext) {
     const visibility = await PermissionResolver.for(auth.getUserOrFail()).projectVisibility()
     const query = Project.query().preload('team')
+    if (!request.qs().archived) query.whereNull('archived_at')
     if (!visibility.all) {
       query.where((q) =>
         q.whereIn('team_id', visibility.teamIds).orWhereIn('id', visibility.projectIds)

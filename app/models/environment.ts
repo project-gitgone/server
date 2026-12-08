@@ -26,6 +26,9 @@ export default class Environment extends BaseModel {
   @column()
   declare rotationRequired: boolean
 
+  @column.dateTime()
+  declare archivedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

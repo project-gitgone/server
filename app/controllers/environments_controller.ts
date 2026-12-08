@@ -5,9 +5,12 @@ import db from '@adonisjs/lucid/services/db'
 import Project from '#models/project'
 import Environment from '#models/environment'
 import { permit, see } from '#abilities/main'
-import { findEnvironment } from '#services/environments'
+import { findEnvironment, snapshotsOf } from '#services/environments'
 import { defaultProtection } from '#services/rbac/environments'
 import { createEnvironmentValidator, updateEnvironmentValidator } from '#validators/environment'
+import { confirmDeletionValidator } from '#validators/workspace'
+import ProjectToken from '#models/project_token'
+import { DateTime } from 'luxon'
 
 async function managedProject({ params, bouncer, response }: HttpContext) {
   const project = await Project.findOrFail(params.id)
@@ -77,13 +80,10 @@ export default class EnvironmentsController {
   }
 
   async update(ctx: HttpContext) {
-    const { params, request, auth, response } = ctx
-    const project = await managedProject(ctx)
-    if (!project) return
-    const environment = await Environment.query()
-      .where('id', params.environmentId)
-      .where('project_id', project.id)
-      .firstOrFail()
+    const { request, auth, response } = ctx
+    const found = await managedEnvironment(ctx)
+    if (!found) return
+    const { project, environment } = found
     const payload = await request.validateUsing(updateEnvironmentValidator)
     if (
       payload.protected === false &&
@@ -105,4 +105,71 @@ export default class EnvironmentsController {
     const revoked = payload.protected !== undefined ? await revokeLostKeys([project]) : {}
     return response.ok({ ...environment.serialize(), ...revoked })
   }
+
+  async archive(ctx: HttpContext) {
+    return setArchived(ctx, true)
+  }
+
+  async unarchive(ctx: HttpContext) {
+    return setArchived(ctx, false)
+  }
+
+  async destroy(ctx: HttpContext) {
+    const { request, auth, response } = ctx
+    const found = await managedEnvironment(ctx)
+    if (!found) return
+    const { project, environment } = found
+    if (!environment.archivedAt) {
+      return response.conflict({
+        code: 'NOT_ARCHIVED',
+        message: 'Archive the environment before deleting it.',
+      })
+    }
+    const { name } = await request.validateUsing(confirmDeletionValidator)
+    if (name !== environment.name) {
+      return response.unprocessableEntity({
+        code: 'NAME_MISMATCH',
+        message: 'The name does not match the environment.',
+      })
+    }
+    await db.transaction(async (trx) => {
+      await snapshotsOf(project.id, environment.name).useTransaction(trx).delete()
+      await ProjectToken.query({ client: trx })
+        .where('project_id', project.id)
+        .where('environment', environment.name)
+        .delete()
+      await environment.useTransaction(trx).delete()
+    })
+    await audit({ auth, request }, 'environments.delete', {
+      projectId: project.id,
+      environment: environment.name,
+    })
+    return response.noContent()
+  }
+}
+
+async function managedEnvironment(ctx: HttpContext) {
+  const project = await managedProject(ctx)
+  if (!project) return null
+  const environment = await Environment.query()
+    .where('id', ctx.params.environmentId)
+    .where('project_id', project.id)
+    .firstOrFail()
+  return { project, environment }
+}
+
+async function setArchived(ctx: HttpContext, archived: boolean) {
+  const { request, auth, response } = ctx
+  const found = await managedEnvironment(ctx)
+  if (!found) return
+  const { project, environment } = found
+  if (!!environment.archivedAt !== archived) {
+    environment.archivedAt = archived ? DateTime.now() : null
+    await environment.save()
+    await audit({ auth, request }, archived ? 'environments.archive' : 'environments.unarchive', {
+      projectId: project.id,
+      environment: environment.name,
+    })
+  }
+  return response.ok(environment)
 }
