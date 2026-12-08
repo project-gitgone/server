@@ -57,20 +57,20 @@ test.group('Snapshots v2 push', (group) => {
     const response = await client.post('/api/secrets').loginAs(owner).json({
       projectId: project.id,
       environment: 'production',
-      cryptoVersion: 2,
+      cryptoVersion: 3,
       version: 2,
       keyVersion: 1,
       encryptedData: ENCRYPTED,
     })
 
     response.assertStatus(201)
-    assert.equal(response.body().cryptoVersion, 2)
+    assert.equal(response.body().cryptoVersion, 3)
     assert.equal(response.body().version, 2)
 
     const latest = await client
       .get(`/api/secrets/latest?projectId=${project.id}&env=production`)
       .loginAs(owner)
-    latest.assertBodyContains({ version: 2, cryptoVersion: 2, environment: 'production' })
+    latest.assertBodyContains({ version: 2, cryptoVersion: 3, environment: 'production' })
   })
 
   test('rejects a version that is not the next one', async ({ client }) => {
@@ -79,7 +79,7 @@ test.group('Snapshots v2 push', (group) => {
     const response = await client.post('/api/secrets').loginAs(owner).json({
       projectId: project.id,
       environment: 'production',
-      cryptoVersion: 2,
+      cryptoVersion: 3,
       version: 1,
       keyVersion: 1,
       encryptedData: ENCRYPTED,
@@ -96,7 +96,7 @@ test.group('Snapshots v2 push', (group) => {
     const response = await client.post('/api/secrets').loginAs(owner).json({
       projectId: project.id,
       environment: 'production',
-      cryptoVersion: 2,
+      cryptoVersion: 3,
       version: 2,
       keyVersion: 1,
       encryptedData: ENCRYPTED,

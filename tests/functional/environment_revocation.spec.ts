@@ -21,7 +21,7 @@ test.group('Environment keys: push and revocation', () => {
       client.post('/api/secrets').loginAs(maintainer).json({
         projectId: project.id,
         environment: 'qa',
-        cryptoVersion: 2,
+        cryptoVersion: 3,
         version: 1,
         keyVersion,
         keyScope: 'environment',

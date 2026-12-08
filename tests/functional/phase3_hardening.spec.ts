@@ -41,11 +41,13 @@ test.group('Phase 3 hardening', () => {
         .loginAs(maintainer)
         .json({ projectId: project.id, environment: 'production', encryptedData, ...extra })
     const oldClient = await push({ cryptoVersion: 2, version: 1, keyVersion: 1 })
-    oldClient.assertStatus(409)
+    oldClient.assertStatus(422)
+    const wrongScope = await push({ cryptoVersion: 3, version: 1, keyVersion: 1 })
+    wrongScope.assertStatus(409)
     const legacy = await push({})
     legacy.assertStatus(409)
     const current = await push({
-      cryptoVersion: 2,
+      cryptoVersion: 3,
       version: 1,
       keyVersion: 1,
       keyScope: 'environment',

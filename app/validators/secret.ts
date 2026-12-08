@@ -7,7 +7,7 @@ export const pushSecretValidator = vine.compile(
     environment: environmentName(),
     rollbackOf: vine.string().optional(),
     keyScope: vine.enum(['project', 'environment']).optional(),
-    cryptoVersion: vine.literal(2).optional(),
+    cryptoVersion: vine.enum([2, 3]).optional(),
     version: vine
       .number()
       .withoutDecimals()

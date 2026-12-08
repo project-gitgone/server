@@ -14,6 +14,7 @@ import { effectiveKeyring, keyringVersion } from '#services/keyring'
 import { isEnvironmentName } from '#validators/environment'
 import { pushSecretValidator } from '#validators/secret'
 import env from '#start/env'
+import OutdatedCliException from '#exceptions/outdated_cli_exception'
 
 const serializeSnapshot = (snapshot: SecretSnapshot) => ({
   id: snapshot.id,
@@ -53,6 +54,8 @@ export default class SecretsController {
       }
     }
 
+    if (payload.cryptoVersion === 2) throw new OutdatedCliException()
+
     const stored = await ensureEnvironment(project.id, payload.environment)
 
     let outcome: { snapshot: SecretSnapshot } | { status: 403 | 409; message: string }
@@ -77,7 +80,7 @@ export default class SecretsController {
               .first()
           : null
 
-        if (payload.cryptoVersion !== 2) {
+        if (payload.cryptoVersion !== 3) {
           if (!env.get('ALLOW_LEGACY_CLIENTS', true)) {
             return {
               status: 403 as const,
