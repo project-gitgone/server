@@ -1,5 +1,19 @@
 # @project-gitgone/server
 
+## 26.12.0
+
+### Minor Changes
+
+- [`74644f8`](https://github.com/project-gitgone/server/commit/74644f844dfa39386054fd2e69268e64454d03c9) Thanks [@Asuniia](https://github.com/Asuniia)! - Projects and environments can be archived, restored and deleted. An archived project or environment refuses reads, pushes and CI tokens with the `PROJECT_ARCHIVED` or `ENVIRONMENT_ARCHIVED` code, keeps its history and audit, and is hidden from `GET /api/projects` unless `archived=1` is given. Only an archived one can be deleted, by sending its name to confirm.
+
+- [`bcd3021`](https://github.com/project-gitgone/server/commit/bcd3021a2eaad31e01cd7070a072356754960004) Thanks [@Asuniia](https://github.com/Asuniia)! - Device keys: `POST /api/auth/device/challenge` and `/api/auth/device/login` sign in with an Ed25519 signature over a single-use nonce (60 s). `GET|POST /api/devices`, `PATCH|DELETE /api/devices/:id` and `GET /api/devices/:id/identity` manage a user's machines; revoking one ends its sessions. Pairing: `POST /api/devices/pairings`, `/claim`, `GET /api/devices/pairings/:id`, `/approve`, `/collect`, with an 8-character code valid 10 minutes. Devices are removed on credentials reset, deactivation and access reset. New audit events `devices.add|rename|revoke` and `auth.device`.
+
+- [`bcd3021`](https://github.com/project-gitgone/server/commit/bcd3021a2eaad31e01cd7070a072356754960004) Thanks [@Asuniia](https://github.com/Asuniia)! - Only post-quantum keys are accepted: RSA public keys and RSA-wrapped project or environment keys are refused with `CLI_OUTDATED`. New `GET /api/keys/mine` and `POST /api/keys/migrate` replace a user's RSA key and all their RSA copies in one transaction, after checking a continuity signature made with the RSA key. Members still on RSA are left out of key recipients until they migrate. Breaking: CLIs older than this release can no longer create projects, share or rotate keys.
+
+- [`bcd3021`](https://github.com/project-gitgone/server/commit/bcd3021a2eaad31e01cd7070a072356754960004) Thanks [@Asuniia](https://github.com/Asuniia)! - One-time share links: `POST /api/shares` stores an end-to-end encrypted payload (up to 64 KiB, 1 hour to 7 days), `POST /api/shares/:id/open` returns it once and deletes it, and `GET /s/:id` serves a page that decrypts it in the browser after a click, with a strict Content-Security-Policy. Exposures: when a user loses a project or environment key, the server records the environments and versions they could read; `GET /api/projects/:id/environments/:environment/exposures` lists them and `POST .../exposures/resolve` closes them. New audit events `shares.create|open` and `exposures.resolve`.
+
+- [`55eb29a`](https://github.com/project-gitgone/server/commit/55eb29a23faac57e0e8ab52d817c1a408bfdcec9) Thanks [@Asuniia](https://github.com/Asuniia)! - Accept signed versions (`cryptoVersion` 3) and refuse unsigned pushes from up-to-date clients (`cryptoVersion` 2) with `CLI_OUTDATED`.
+
 ## 26.11.2
 
 ### Patch Changes
