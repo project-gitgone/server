@@ -16,7 +16,7 @@ test.group('Auth', () => {
       fullName: 'Super Admin',
       authKey: AUTH_KEY,
       kdf: KDF,
-      publicKey: 'abc',
+      publicKey: 'gg3:abc',
       encryptedPrivateKey: 'def',
     }
 
@@ -47,7 +47,7 @@ test.group('Auth', () => {
       email: 'existing@example.com',
       password: 'password123',
       fullName: 'Existing Admin',
-      publicKey: 'abc',
+      publicKey: 'gg3:abc',
       encryptedPrivateKey: 'def',
       keySalt: 'salt',
       keyEncryptionAlgo: 'aes-256-gcm',
@@ -59,7 +59,7 @@ test.group('Auth', () => {
       fullName: 'Admin 2',
       authKey: AUTH_KEY,
       kdf: KDF,
-      publicKey: 'abc',
+      publicKey: 'gg3:abc',
       encryptedPrivateKey: 'def',
     }
 
@@ -74,7 +74,7 @@ test.group('Auth', () => {
       email: 'user@example.com',
       password: 'password123',
       fullName: 'Test User',
-      publicKey: 'abc',
+      publicKey: 'gg3:abc',
       encryptedPrivateKey: 'def',
       keySalt: 'salt',
       keyEncryptionAlgo: 'aes-256-gcm',
@@ -129,7 +129,7 @@ const ADMIN_PAYLOAD = {
   fullName: 'Setup Admin',
   authKey: AUTH_KEY,
   kdf: KDF,
-  publicKey: 'abc',
+  publicKey: 'gg3:abc',
   encryptedPrivateKey: 'def',
 }
 

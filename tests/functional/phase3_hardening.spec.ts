@@ -66,7 +66,11 @@ test.group('Phase 3 hardening', () => {
       protected: false,
       keyVersion: 1,
     })
-    await EnvironmentKey.create({ environmentId: staging.id, userId: viewer.id, encryptedKey: 'k' })
+    await EnvironmentKey.create({
+      environmentId: staging.id,
+      userId: viewer.id,
+      encryptedKey: 'v3.k.iv.ct',
+    })
 
     const response = await client
       .patch(`/api/projects/${project.id}/environments/${staging.id}`)
@@ -91,7 +95,11 @@ test.group('Phase 3 hardening', () => {
       protected: false,
       keyVersion: 1,
     })
-    await EnvironmentKey.create({ environmentId: qa.id, userId: user.id, encryptedKey: 'k' })
+    await EnvironmentKey.create({
+      environmentId: qa.id,
+      userId: user.id,
+      encryptedKey: 'v3.k.iv.ct',
+    })
 
     const response = await client.post(`/api/users/${user.id}/reset-credentials`).loginAs(admin)
     response.assertStatus(200)
@@ -146,19 +154,19 @@ test.group('Phase 3 hardening', () => {
     await EnvironmentKey.create({
       environmentId: production.id,
       userId: maintainer.id,
-      encryptedKey: 'k',
+      encryptedKey: 'v3.k.iv.ct',
     })
 
     const byManager = await client
       .post(`${base('production')}/share`)
       .loginAs(manager)
-      .json({ targetUserId: maintainer.id, encryptedKey: 'chosen-key' })
+      .json({ targetUserId: maintainer.id, encryptedKey: 'v3.chosen-key.iv.ct' })
     byManager.assertStatus(403)
 
     const overwrite = await client
       .post(`${base('production')}/share`)
       .loginAs(maintainer)
-      .json({ targetUserId: maintainer.id, encryptedKey: 'other-key' })
+      .json({ targetUserId: maintainer.id, encryptedKey: 'v3.other-key.iv.ct' })
     overwrite.assertStatus(409)
   })
 
@@ -180,7 +188,7 @@ test.group('Phase 3 hardening', () => {
       .loginAs(writer)
       .json({
         expectedKeyVersion: 0,
-        keys: [{ userId: maintainer.id, encryptedKey: 'k' }],
+        keys: [{ userId: maintainer.id, encryptedKey: 'v3.k.iv.ct' }],
         snapshots: [],
       })
     response.assertStatus(403)

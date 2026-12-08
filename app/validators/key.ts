@@ -44,3 +44,15 @@ export const rotateProjectKeyValidator = vine.compile(
     ),
   })
 )
+
+export const migrateIdentityValidator = vine.compile(
+  vine.object({
+    publicKey: vine.string(),
+    encryptedPrivateKey: vine.string(),
+    continuity: vine.string(),
+    projectKeys: vine.array(vine.object({ projectId: vine.string(), encryptedKey: vine.string() })),
+    environmentKeys: vine.array(
+      vine.object({ environmentId: vine.string(), encryptedKey: vine.string() })
+    ),
+  })
+)

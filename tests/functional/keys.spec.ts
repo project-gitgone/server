@@ -14,7 +14,7 @@ test.group('Project Keys', () => {
     })
 
     const response = await client.post('/api/keys/upload-public-key').loginAs(user).json({
-      publicKey: 'user_public_key',
+      publicKey: 'gg3:user_public_key',
       encryptedPrivateKey: 'user_encrypted_private_key',
       keySalt: 'salt',
       keyEncryptionAlgo: 'aes-256-gcm',
@@ -23,7 +23,7 @@ test.group('Project Keys', () => {
     response.assertStatus(200)
 
     await user.refresh()
-    assert.equal(user.publicKey, 'user_public_key')
+    assert.equal(user.publicKey, 'gg3:user_public_key')
     assert.equal(user.encryptedPrivateKey, 'user_encrypted_private_key')
   })
 
@@ -51,14 +51,14 @@ test.group('Project Keys', () => {
       email: 'owner@example.com',
       password: 'password123',
       fullName: 'Owner',
-      publicKey: 'owner_pub',
+      publicKey: 'gg3:owner_pub',
     })
 
     const otherUser = await User.create({
       email: 'other@example.com',
       password: 'password123',
       fullName: 'Other User',
-      publicKey: 'other_pub',
+      publicKey: 'gg3:other_pub',
     })
 
     const team = await Team.create({ name: 'Key Sharing Team' })
@@ -73,7 +73,7 @@ test.group('Project Keys', () => {
     const setupResponse = await client
       .post(`/api/keys/${project.id}/setup`)
       .loginAs(owner)
-      .json({ encryptedKey: 'owner_encrypted_project_key' })
+      .json({ encryptedKey: 'v3.owner_encrypted_project_key.iv.ct' })
 
     setupResponse.assertStatus(200)
 
@@ -85,7 +85,7 @@ test.group('Project Keys', () => {
 
     const shareResponse = await client.post(`/api/keys/${project.id}/share`).loginAs(owner).json({
       targetUserId: otherUser.id,
-      encryptedKey: 'other_encrypted_project_key',
+      encryptedKey: 'v3.other_encrypted_project_key.iv.ct',
     })
 
     shareResponse.assertStatus(200)
@@ -94,7 +94,7 @@ test.group('Project Keys', () => {
 
     getResponse.assertStatus(200)
     getResponse.assertBodyContains({
-      encryptedKey: 'other_encrypted_project_key',
+      encryptedKey: 'v3.other_encrypted_project_key.iv.ct',
     })
   })
 
@@ -120,7 +120,7 @@ test.group('Project Keys', () => {
     await ProjectKey.create({
       projectId: project.id,
       userId: holder.id,
-      encryptedKey: 'holder_key',
+      encryptedKey: 'v3.holder_key.iv.ct',
     })
 
     const response = await client.get(`/api/keys/${project.id}`).loginAs(user)
@@ -137,19 +137,19 @@ test.group('Project Keys', () => {
       email: 'existing_key@example.com',
       password: 'password123',
       fullName: 'Existing Key User',
-      publicKey: 'original_pub',
+      publicKey: 'gg3:original_pub',
       encryptedPrivateKey: 'original_vault',
     })
 
     const response = await client.post('/api/keys/upload-public-key').loginAs(user).json({
-      publicKey: 'attacker_pub',
+      publicKey: 'gg3:attacker_pub',
       encryptedPrivateKey: 'attacker_vault',
     })
 
     response.assertStatus(409)
 
     await user.refresh()
-    assert.equal(user.publicKey, 'original_pub')
+    assert.equal(user.publicKey, 'gg3:original_pub')
     assert.equal(user.encryptedPrivateKey, 'original_vault')
   })
 
@@ -158,14 +158,14 @@ test.group('Project Keys', () => {
       email: 'share_owner@example.com',
       password: 'password123',
       fullName: 'Share Owner',
-      publicKey: 'owner_pub',
+      publicKey: 'gg3:owner_pub',
     })
 
     const outsider = await User.create({
       email: 'outsider@example.com',
       password: 'password123',
       fullName: 'Outsider',
-      publicKey: 'outsider_pub',
+      publicKey: 'gg3:outsider_pub',
     })
 
     const team = await Team.create({ name: 'Closed Team' })
@@ -178,7 +178,7 @@ test.group('Project Keys', () => {
 
     const response = await client.post(`/api/keys/${project.id}/share`).loginAs(owner).json({
       targetUserId: outsider.id,
-      encryptedKey: 'outsider_encrypted_project_key',
+      encryptedKey: 'v3.outsider_encrypted_project_key.iv.ct',
     })
 
     response.assertStatus(422)

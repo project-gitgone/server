@@ -4,6 +4,9 @@ import { middleware } from '#start/kernel'
 const ServerController = () => import('#controllers/server_controller')
 const AuthController = () => import('#controllers/auth_controller')
 const CloudLoginController = () => import('#controllers/cloud_login_controller')
+const DevicesController = () => import('#controllers/devices_controller')
+const SharesController = () => import('#controllers/shares_controller')
+const ExposuresController = () => import('#controllers/exposures_controller')
 const WorkspaceController = () => import('#controllers/workspace_controller')
 const SecretsController = () => import('#controllers/secrets_controller')
 const UsersController = () => import('#controllers/users_controller')
@@ -25,6 +28,12 @@ router.post('/api/setup/init-admin', [ServerController, 'initAdmin'])
 router.post('/api/auth/prelogin', [AuthController, 'prelogin'])
 router.post('/api/auth/login', [AuthController, 'login'])
 router.post('/api/auth/activate', [AuthController, 'activate'])
+router.post('/api/auth/device/challenge', [DevicesController, 'challenge'])
+router.post('/api/auth/device/login', [DevicesController, 'login'])
+router.post('/api/devices/pairings/claim', [DevicesController, 'claimPairing'])
+router.post('/api/devices/pairings/:id/collect', [DevicesController, 'collectPairing'])
+router.get('/s/:id', [SharesController, 'page'])
+router.post('/api/shares/:id/open', [SharesController, 'open'])
 
 router
   .group(() => {
@@ -96,6 +105,22 @@ router
 
     router.post('/keys/upload-public-key', [ProjectKeysController, 'uploadPublicKey'])
     router.get('/keys/vault', [ProjectKeysController, 'getVault'])
+    router.get('/keys/mine', [ProjectKeysController, 'mine'])
+    router.post('/keys/migrate', [ProjectKeysController, 'migrate'])
+    router.post('/shares', [SharesController, 'store'])
+    router.get('/projects/:id/environments/:environment/exposures', [ExposuresController, 'index'])
+    router.post('/projects/:id/environments/:environment/exposures/resolve', [
+      ExposuresController,
+      'resolve',
+    ])
+    router.get('/devices', [DevicesController, 'index'])
+    router.post('/devices', [DevicesController, 'store'])
+    router.post('/devices/pairings', [DevicesController, 'createPairing'])
+    router.get('/devices/pairings/:id', [DevicesController, 'showPairing'])
+    router.post('/devices/pairings/:id/approve', [DevicesController, 'approvePairing'])
+    router.patch('/devices/:id', [DevicesController, 'update'])
+    router.delete('/devices/:id', [DevicesController, 'destroy'])
+    router.get('/devices/:id/identity', [DevicesController, 'identity'])
     router.post('/keys/:projectId/setup', [ProjectKeysController, 'setupProjectKey'])
     for (const base of ['/keys/:projectId', '/projects/:projectId/environments/:environment/key']) {
       router.get(base, [KeyringController, 'show'])

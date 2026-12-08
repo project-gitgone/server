@@ -22,7 +22,7 @@ async function workspace() {
 }
 
 const keysFor = (users: { id: string }[]) =>
-  users.map((u) => ({ userId: u.id, encryptedKey: `k-${u.id}` }))
+  users.map((u) => ({ userId: u.id, encryptedKey: `v3.k-${u.id}.iv.ct` }))
 
 const token = async (projectId: string, environment: string) =>
   ProjectToken.create({
@@ -41,14 +41,14 @@ test.group('Environment keys', () => {
     await ProjectKey.create({
       projectId: project.id,
       userId: maintainer.id,
-      encryptedKey: 'project-key',
+      encryptedKey: 'v3.project-key.iv.ct',
     })
 
     const response = await client.get(base('development')).loginAs(maintainer)
     response.assertStatus(200)
     assert.include(response.body(), {
       scope: 'project',
-      encryptedKey: 'project-key',
+      encryptedKey: 'v3.project-key.iv.ct',
       keyVersion: 1,
     })
   })
@@ -81,7 +81,7 @@ test.group('Environment keys', () => {
     mine.assertStatus(200)
     assert.include(mine.body(), {
       scope: 'environment',
-      encryptedKey: `k-${developer.id}`,
+      encryptedKey: `v3.k-${developer.id}.iv.ct`,
       keyVersion: 1,
     })
 

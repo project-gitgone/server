@@ -16,7 +16,7 @@ const createV1User = (email: string) =>
     email,
     password: 'password123',
     fullName: 'V1 User',
-    publicKey: 'pub',
+    publicKey: 'gg3:pub',
     encryptedPrivateKey: 'v1_vault',
     keySalt: 'salt',
     keyEncryptionAlgo: 'aes-256-gcm',
@@ -29,7 +29,7 @@ const createV2User = async (email: string, systemRole: 'USER' | 'SUPERADMIN' = '
     fullName: 'V2 User',
     cryptoVersion: 2,
     kdfParams: KDF as any,
-    publicKey: 'pub',
+    publicKey: 'gg3:pub',
     encryptedPrivateKey: 'v2_vault',
   })
   await grantRole(user, systemRole === 'SUPERADMIN' ? 'owner' : 'member')
@@ -203,14 +203,14 @@ test.group('Accounts v2 - invitations', () => {
       code: activationCode,
       authKey: AUTH_KEY,
       kdf: KDF,
-      publicKey: 'invitee_pub',
+      publicKey: 'gg3:invitee_pub',
       encryptedPrivateKey: 'invitee_vault',
     }
 
     const activated = await client.post('/api/auth/activate').json(activation)
     activated.assertStatus(200)
     assert.properties(activated.body(), ['token', 'user'])
-    activated.assertBodyContains({ user: { publicKey: 'invitee_pub', cryptoVersion: 2 } })
+    activated.assertBodyContains({ user: { publicKey: 'gg3:invitee_pub', cryptoVersion: 2 } })
 
     const reused = await client.post('/api/auth/activate').json(activation)
     reused.assertStatus(400)
@@ -231,7 +231,7 @@ test.group('Accounts v2 - invitations', () => {
       email: 'expired@example.com',
       authKey: AUTH_KEY,
       kdf: KDF,
-      publicKey: 'pub',
+      publicKey: 'gg3:pub',
       encryptedPrivateKey: 'vault',
     }
 
@@ -255,7 +255,7 @@ test.group('Accounts v2 - credentials reset', () => {
     const team = await Team.create({ name: 'Reset Team' })
     await grantRole(user, 'developer', { team })
     const project = await Project.create({ name: 'Reset Project', teamId: team.id })
-    await ProjectKey.create({ projectId: project.id, userId: user.id, encryptedKey: 'k' })
+    await ProjectKey.create({ projectId: project.id, userId: user.id, encryptedKey: 'v3.k.iv.ct' })
 
     const response = await client.post(`/api/users/${user.id}/reset-credentials`).loginAs(admin)
 
@@ -274,7 +274,7 @@ test.group('Accounts v2 - credentials reset', () => {
       code: response.body().activationCode,
       authKey: NEW_AUTH_KEY,
       kdf: NEW_KDF,
-      publicKey: 'new_pub',
+      publicKey: 'gg3:new_pub',
       encryptedPrivateKey: 'new_vault',
     })
     activated.assertStatus(200)

@@ -38,7 +38,11 @@ test.group('Cloud membership sync', (group) => {
       protected: false,
       keyVersion: 1,
     })
-    await EnvironmentKey.create({ environmentId: qa.id, userId: user.id, encryptedKey: 'k' })
+    await EnvironmentKey.create({
+      environmentId: qa.id,
+      userId: user.id,
+      encryptedKey: 'v3.k.iv.ct',
+    })
     await User.accessTokens.create(user)
 
     const disabled = await client

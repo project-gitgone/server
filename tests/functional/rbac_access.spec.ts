@@ -181,7 +181,11 @@ test.group('RBAC access to secrets', () => {
     await grantRole(maintainer, 'maintainer', { team })
     await grantRole(viewer, 'viewer', { project })
     await grantRole(admin, 'admin')
-    await ProjectKey.create({ projectId: project.id, userId: maintainer.id, encryptedKey: 'k' })
+    await ProjectKey.create({
+      projectId: project.id,
+      userId: maintainer.id,
+      encryptedKey: 'v3.k.iv.ct',
+    })
 
     const response = await client.get(`/api/keys/${project.id}/recipients`).loginAs(maintainer)
     response.assertStatus(200)

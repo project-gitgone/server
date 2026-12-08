@@ -21,6 +21,8 @@ export async function wipeInstance() {
 export async function resetAccess() {
   return db.transaction(async (trx) => {
     const sessions = await trx.from('auth_access_tokens').delete()
+    await trx.from('device_pairings').delete()
+    await trx.from('user_devices').delete()
     const tokens = await trx.from('project_tokens').delete()
     await trx.from('login_codes').delete()
     const environments = await trx.from('environments').update({ rotation_required: true })

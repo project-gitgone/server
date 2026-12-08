@@ -7,7 +7,7 @@ export const createUser = (email: string) =>
     email,
     password: 'password123',
     fullName: email.split('@')[0],
-    publicKey: `pub_${email}`,
+    publicKey: `gg3:pub_${email}`,
   })
 
 type Scope = 'instance' | { team: { id: string } } | { project: { id: string } }

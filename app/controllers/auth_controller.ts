@@ -1,3 +1,4 @@
+import { assertCurrentCrypto } from '#services/identity'
 import { audit } from '#services/audit'
 import RoleAssignment from '#models/role_assignment'
 import Team from '#models/team'
@@ -158,6 +159,7 @@ export default class AuthController {
 
   async activate({ request, auth, response }: HttpContext) {
     const payload = await request.validateUsing(activateAccountValidator)
+    assertCurrentCrypto({ publicKeys: [payload.publicKey] })
     const invalid = () => response.badRequest({ message: 'Invalid or expired activation code' })
 
     const user = await User.findActiveByEmail(payload.email)

@@ -10,6 +10,7 @@ import { defaultRoleId } from '#services/rbac/default_roles'
 import { hasActiveInstanceOwner, setRole } from '#services/rbac/assignments'
 import { instanceHealth } from '#services/instance_health'
 import env from '#start/env'
+import { assertCurrentCrypto } from '#services/identity'
 
 const packageVersion = JSON.parse(readFileSync(app.makePath('package.json'), 'utf8'))
   .version as string
@@ -72,6 +73,7 @@ export default class ServerController {
     }
 
     const payload = await request.validateUsing(initAdminValidator)
+    assertCurrentCrypto({ publicKeys: [payload.publicKey] })
     const taken = await User.query()
       .whereRaw('lower(email) = ?', [payload.email.toLowerCase()])
       .first()

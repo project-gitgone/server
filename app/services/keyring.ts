@@ -9,6 +9,8 @@ import ProjectToken from '#models/project_token'
 import SecretSnapshot from '#models/secret_snapshot'
 import User from '#models/user'
 import { findEnvironment } from '#services/environments'
+import { IDENTITY_KEY_PREFIX } from '#services/identity'
+import { projectKeyEnvironments, recordExposures } from '#services/exposures'
 import { defaultProtection, type EnvironmentRef } from '#services/rbac/environments'
 import { usersWithPermission } from '#services/rbac/permission_resolver'
 
@@ -79,7 +81,7 @@ export async function keyringRecipients(keyring: Keyring, client?: TransactionCl
     query: () =>
       User.query(client ? { client } : {})
         .whereNull('deleted_at')
-        .whereNotNull('public_key')
+        .where('public_key', 'like', `${IDENTITY_KEY_PREFIX}%`)
         .whereIn('id', readerIds),
   }
 }
@@ -169,7 +171,13 @@ export async function revokeLostKeys(projects: Project[], userId?: string): Prom
       .where('project_id', project.id)
       .whereNotIn('user_id', projectReaders)
     if (userId) lostProjectKey.where('user_id', userId)
+    const projectLosers = await lostProjectKey.clone().select('user_id')
     if ((await deleteCount(lostProjectKey)) > 0) {
+      await recordExposures(
+        project.id,
+        await projectKeyEnvironments(project.id),
+        projectLosers.map((key) => key.userId)
+      )
       result.projectsToRotate.push({
         id: project.id,
         name: project.name,
@@ -186,7 +194,13 @@ export async function revokeLostKeys(projects: Project[], userId?: string): Prom
         .where('environment_id', environment.id)
         .whereNotIn('user_id', readers)
       if (userId) lostKey.where('user_id', userId)
+      const losers = await lostKey.clone().select('user_id')
       if ((await deleteCount(lostKey)) === 0) continue
+      await recordExposures(
+        project.id,
+        [environment.name],
+        losers.map((key) => key.userId)
+      )
       environment.rotationRequired = true
       await environment.save()
       result.environmentsToRotate.push({
@@ -200,8 +214,19 @@ export async function revokeLostKeys(projects: Project[], userId?: string): Prom
 }
 
 export async function revokeAllKeysOf(userId: string) {
+  const projectKeys = await ProjectKey.query().where('user_id', userId).select('project_id')
+  for (const { projectId } of projectKeys) {
+    await recordExposures(projectId, await projectKeyEnvironments(projectId), [userId])
+  }
   await ProjectKey.query().where('user_id', userId).delete()
   const heldKeys = await EnvironmentKey.query().where('user_id', userId).select('environment_id')
+  const heldEnvironments = await Environment.query().whereIn(
+    'id',
+    heldKeys.map((key) => key.environmentId)
+  )
+  for (const environment of heldEnvironments) {
+    await recordExposures(environment.projectId, [environment.name], [userId])
+  }
   const environmentIds = heldKeys.map((k) => k.environmentId)
   await EnvironmentKey.query().where('user_id', userId).delete()
   if (environmentIds.length > 0) {

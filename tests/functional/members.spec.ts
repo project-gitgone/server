@@ -86,7 +86,7 @@ test.group('Role assignments API', () => {
       ]
     )
 
-    await ProjectKey.create({ projectId: project.id, userId: guest.id, encryptedKey: 'k' })
+    await ProjectKey.create({ projectId: project.id, userId: guest.id, encryptedKey: 'v3.k.iv.ct' })
     const revoked = await client
       .delete(`/api/projects/${project.id}/members/${guest.id}`)
       .loginAs(maintainer)
@@ -108,7 +108,7 @@ test.group('Role assignments API', () => {
     const dev = await createUser('dg-dev@example.com')
     await grantRole(maintainer, 'maintainer', { team })
     await grantRole(dev, 'developer', { team })
-    await ProjectKey.create({ projectId: project.id, userId: dev.id, encryptedKey: 'k' })
+    await ProjectKey.create({ projectId: project.id, userId: dev.id, encryptedKey: 'v3.k.iv.ct' })
 
     const response = await client
       .patch(`/api/teams/${team.id}/members/${dev.id}`)

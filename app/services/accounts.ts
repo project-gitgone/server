@@ -1,3 +1,4 @@
+import { deleteDevices } from '#services/devices'
 import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
 import User from '#models/user'
@@ -26,6 +27,7 @@ export async function deactivateUser(
   user.merge({ deletedAt: DateTime.now(), deactivatedBy: options.by })
   await user.save()
   await User.revokeAccessTokens(user)
+  await deleteDevices({ userId: user.id })
   if (options.revokeKeys) await revokeAllKeysOf(user.id)
 }
 

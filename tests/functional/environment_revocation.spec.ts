@@ -54,9 +54,13 @@ test.group('Environment keys: push and revocation', () => {
     await EnvironmentKey.create({
       environmentId: production.id,
       userId: developer.id,
-      encryptedKey: 'k',
+      encryptedKey: 'v3.k.iv.ct',
     })
-    await ProjectKey.create({ projectId: project.id, userId: developer.id, encryptedKey: 'pk' })
+    await ProjectKey.create({
+      projectId: project.id,
+      userId: developer.id,
+      encryptedKey: 'v3.pk.iv.ct',
+    })
 
     const response = await client
       .patch(`/api/teams/${team.id}/members/${developer.id}`)

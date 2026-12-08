@@ -238,7 +238,7 @@ test.group('Cloud login', (group) => {
     const upload = await client
       .post('/api/keys/upload-public-key')
       .loginAs(user)
-      .json({ publicKey: 'pub', encryptedPrivateKey: 'vault', kdf })
+      .json({ publicKey: 'gg3:pub', encryptedPrivateKey: 'vault', kdf })
     upload.assertStatus(200)
     const stored = await User.findOrFail(user.id)
     assert.equal(stored.cryptoVersion, 2)
@@ -247,7 +247,7 @@ test.group('Cloud login', (group) => {
     const again = await client
       .post('/api/keys/upload-public-key')
       .loginAs(user)
-      .json({ publicKey: 'pub2', encryptedPrivateKey: 'vault2', kdf })
+      .json({ publicKey: 'gg3:pub2', encryptedPrivateKey: 'vault2', kdf })
     again.assertStatus(409)
   })
 })

@@ -27,6 +27,16 @@ import type { EnvironmentRef } from '#services/rbac/environments'
 import { ANY_ENVIRONMENT } from '#services/rbac/resolve'
 import { isEnvironmentName } from '#validators/environment'
 import { rotateProjectKeyValidator, shareProjectKeyValidator } from '#validators/key'
+import { assertCurrentCrypto } from '#services/identity'
+
+const RECIPIENT_COLUMNS = [
+  'id',
+  'email',
+  'full_name',
+  'public_key',
+  'legacy_public_key',
+  'key_continuity',
+]
 
 type Resolved = {
   project: Project
@@ -120,10 +130,7 @@ export default class KeyringController {
     }
     const recipients = await keyringRecipients(keyring)
     return response.ok(
-      await recipients
-        .query()
-        .whereNotIn('id', keyHolders(keyring))
-        .select('id', 'email', 'full_name', 'public_key')
+      await recipients.query().whereNotIn('id', keyHolders(keyring)).select(RECIPIENT_COLUMNS)
     )
   }
 
@@ -137,6 +144,7 @@ export default class KeyringController {
       return response.forbidden({ message: 'Access denied' })
     }
     const payload = await request.validateUsing(shareProjectKeyValidator)
+    assertCurrentCrypto({ wraps: [payload.encryptedKey] })
     if (payload.keyVersion !== undefined && payload.keyVersion !== keyringVersion(keyring)) {
       return response.conflict({
         message: 'The key has been rotated since you fetched it. Please retry.',
@@ -145,7 +153,10 @@ export default class KeyringController {
 
     const recipients = await keyringRecipients(keyring)
     if (!(await recipients.query().where('id', payload.targetUserId).first())) {
-      return response.unprocessableEntity({ message: 'Target user is not allowed to read this' })
+      return response.unprocessableEntity({
+        message:
+          'This user cannot read this, or has not updated the GitGone CLI to post-quantum keys yet.',
+      })
     }
 
     await saveUserKey(keyring, payload.targetUserId, payload.encryptedKey)
@@ -165,7 +176,7 @@ export default class KeyringController {
       return response.forbidden({ message: 'Access denied' })
     }
     const recipients = await keyringRecipients(keyring)
-    return response.ok(await recipients.query().select('id', 'email', 'full_name', 'public_key'))
+    return response.ok(await recipients.query().select(RECIPIENT_COLUMNS))
   }
 
   async snapshots(ctx: HttpContext) {
@@ -197,6 +208,7 @@ export default class KeyringController {
     let keyring = resolved.own
     const { project, target } = resolved
     const payload = await request.validateUsing(rotateProjectKeyValidator)
+    assertCurrentCrypto({ wraps: payload.keys.map((key) => key.encryptedKey) })
 
     const initializing =
       keyring.kind === 'environment' &&

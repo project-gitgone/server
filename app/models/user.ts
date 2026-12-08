@@ -36,6 +36,12 @@ export default class User extends BaseModel {
   @column()
   declare publicKey: string | null
 
+  @column()
+  declare legacyPublicKey: string | null
+
+  @column()
+  declare keyContinuity: string | null
+
   @column({ serializeAs: null })
   declare encryptedPrivateKey: string | null
 

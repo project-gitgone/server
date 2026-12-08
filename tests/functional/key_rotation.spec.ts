@@ -16,13 +16,13 @@ async function setupTeam() {
     email: `owner_${suffix}@example.com`,
     password: 'password123',
     fullName: 'Owner',
-    publicKey: 'owner_pub',
+    publicKey: 'gg3:owner_pub',
   })
   const member = await User.create({
     email: `member_${suffix}@example.com`,
     password: 'password123',
     fullName: 'Member',
-    publicKey: 'member_pub',
+    publicKey: 'gg3:member_pub',
   })
 
   const team = await Team.create({ name: 'Rotation Team' })
@@ -31,8 +31,8 @@ async function setupTeam() {
 
   const project = await Project.create({ name: 'Rotation Project', teamId: team.id })
   await ProjectKey.createMany([
-    { projectId: project.id, userId: owner.id, encryptedKey: 'old_owner' },
-    { projectId: project.id, userId: member.id, encryptedKey: 'old_member' },
+    { projectId: project.id, userId: owner.id, encryptedKey: 'v3.old_owner.iv.ct' },
+    { projectId: project.id, userId: member.id, encryptedKey: 'v3.old_member.iv.ct' },
   ])
 
   const snapshot = await SecretSnapshot.create({
@@ -129,8 +129,8 @@ test.group('Project key rotation', () => {
   const rotation = (ctx: Awaited<ReturnType<typeof setupTeam>>) => ({
     expectedKeyVersion: 1,
     keys: [
-      { userId: ctx.owner.id, encryptedKey: 'new_owner' },
-      { userId: ctx.member.id, encryptedKey: 'new_member' },
+      { userId: ctx.owner.id, encryptedKey: 'v3.new_owner.iv.ct' },
+      { userId: ctx.member.id, encryptedKey: 'v3.new_member.iv.ct' },
     ],
     snapshots: [{ id: ctx.snapshot.id, ciphertext: 'c2', iv: 'i2', authTag: 't2' }],
   })
@@ -165,11 +165,11 @@ test.group('Project key rotation', () => {
     const keys = await ProjectKey.query().where('project_id', ctx.project.id).orderBy('user_id')
     assert.sameMembers(
       keys.map((k) => k.encryptedKey),
-      ['new_owner', 'new_member']
+      ['v3.new_owner.iv.ct', 'v3.new_member.iv.ct']
     )
 
     const key = await client.get(`/api/keys/${ctx.project.id}`).loginAs(ctx.member)
-    key.assertBodyContains({ encryptedKey: 'new_member', keyVersion: 2 })
+    key.assertBodyContains({ encryptedKey: 'v3.new_member.iv.ct', keyVersion: 2 })
   })
 
   test('refuses a rotation that leaves out a member', async ({ client, assert }) => {
@@ -193,10 +193,10 @@ test.group('Project key rotation', () => {
       email: `outsider_${Math.random()}@example.com`,
       password: 'password123',
       fullName: 'Outsider',
-      publicKey: 'outsider_pub',
+      publicKey: 'gg3:outsider_pub',
     })
     const payload = rotation(ctx)
-    payload.keys.push({ userId: outsider.id, encryptedKey: 'new_outsider' })
+    payload.keys.push({ userId: outsider.id, encryptedKey: 'v3.new_outsider.iv.ct' })
 
     const response = await client
       .post(`/api/keys/${ctx.project.id}/rotate`)
@@ -225,7 +225,7 @@ test.group('Project key rotation', () => {
     const keys = await ProjectKey.query().where('project_id', ctx.project.id)
     assert.sameMembers(
       keys.map((k) => k.encryptedKey),
-      ['old_owner', 'old_member']
+      ['v3.old_owner.iv.ct', 'v3.old_member.iv.ct']
     )
   })
 
@@ -280,7 +280,7 @@ test.group('Project key rotation', () => {
     const response = await client
       .post(`/api/keys/${ctx.project.id}/share`)
       .loginAs(ctx.owner)
-      .json({ targetUserId: ctx.member.id, encryptedKey: 'stale', keyVersion: 1 })
+      .json({ targetUserId: ctx.member.id, encryptedKey: 'v3.stale.iv.ct', keyVersion: 1 })
 
     response.assertStatus(409)
   })

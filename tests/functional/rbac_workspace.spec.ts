@@ -112,7 +112,7 @@ test.group('RBAC workspace', () => {
       fullName: 'First',
       authKey: 'k'.repeat(43),
       kdf: { algo: 'scrypt', salt: 'c2FsdHNhbHRzYWx0c2FsdA==', N: 131072, r: 8, p: 1 },
-      publicKey: 'pub',
+      publicKey: 'gg3:pub',
       encryptedPrivateKey: 'priv',
     })
     response.assertStatus(201)

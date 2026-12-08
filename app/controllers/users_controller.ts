@@ -3,6 +3,7 @@ import { deactivateUser } from '#services/accounts'
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
 import { revokeAllKeysOf } from '#services/keyring'
+import { deleteDevices } from '#services/devices'
 import { permit } from '#abilities/main'
 import { defaultRoleId } from '#services/rbac/default_roles'
 import {
@@ -134,6 +135,7 @@ export default class UsersController {
     await user.save()
 
     await revokeAllKeysOf(user.id)
+    await deleteDevices({ userId: user.id })
     await User.revokeAccessTokens(user)
 
     await audit({ auth, request }, 'users.reset', { targetType: 'user', targetId: user.id })
