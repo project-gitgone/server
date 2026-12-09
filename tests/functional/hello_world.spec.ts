@@ -13,7 +13,7 @@ test.group('Hello world', (group) => {
   test('the home page shows the state of the instance', async ({ client, assert }) => {
     const response = await client.get('/').accept('html')
     response.assertStatus(200)
-    assert.include(response.text(), 'Instance à configurer')
+    assert.include(response.text(), 'This instance needs to be set up')
   })
 
   test('the home page can be hidden without breaking the status endpoint', async ({ client }) => {

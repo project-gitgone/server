@@ -61,6 +61,9 @@
   copy.addEventListener('click', function () {
     navigator.clipboard.writeText(content.textContent).then(function () {
       copy.textContent = 'Copied';
+      setTimeout(function () {
+        copy.textContent = 'Copy';
+      }, 1500);
     });
   });
 })();

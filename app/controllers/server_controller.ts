@@ -46,10 +46,10 @@ export default class ServerController {
 
     return view.render('welcome', {
       status: !healthy ? 'degraded' : hasAdmin ? 'ok' : 'setup',
-      hasAdmin,
       version: packageVersion,
       serverUrl: env.get('APP_URL') || `${request.protocol()}://${request.host()}`,
       cloudLogin: !!cloudLoginConfig(),
+      managed: !!cloudConfig(),
     })
   }
 
